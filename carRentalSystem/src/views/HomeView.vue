@@ -1,11 +1,15 @@
+<script setup>
+import { RouterLink } from 'vue-router'
+</script>
+
 <template>
   <v-main class="landing-page">
     <v-container class="landing-container">
       <header class="topbar">
-        <a class="brand" href="/" aria-label="Driveway home">
+        <RouterLink class="brand" to="/" aria-label="Driveway home">
           <span class="brand-mark">D</span>
           <span>DRIVEWAY</span>
-        </a>
+        </RouterLink>
         <span class="topbar-note">A better way to get there</span>
       </header>
 
@@ -19,7 +23,13 @@
           </p>
 
           <div class="actions">
-            <v-btn class="action-button" color="primary" size="large" variant="flat">
+            <v-btn
+              class="action-button"
+              color="primary"
+              size="large"
+              :to="{ name: 'book-rental' }"
+              variant="flat"
+            >
               Book a Rental
             </v-btn>
             <v-btn
@@ -71,11 +81,6 @@
 
 <style scoped>
 .landing-page {
-  --color-background: #f7f8fc;
-  --color-text: #202338;
-  --color-muted: #62667b;
-  --color-primary: #6658d3;
-
   min-height: 100vh;
   background:
     radial-gradient(ellipse at 82% 18%, rgba(108, 92, 231, 0.08), transparent 35%),
@@ -195,7 +200,12 @@ h1 span {
   overflow: hidden;
   padding: 26px;
   border-radius: 28px;
-  background: linear-gradient(145deg, #292748 0%, #413b73 58%, var(--color-primary) 100%);
+  background: linear-gradient(
+    145deg,
+    var(--color-card-start) 0%,
+    var(--color-card-mid) 58%,
+    var(--color-primary) 100%
+  );
   box-shadow: 0 28px 70px rgba(55, 48, 113, 0.2);
   color: white;
 }

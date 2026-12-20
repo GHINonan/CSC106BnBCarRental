@@ -6,6 +6,9 @@ import router from './router'
 
 // Vuetify
 import 'vuetify/styles'
+import './assets/styles/tokens.css'
+import './assets/styles/admin.css'
+import './assets/styles/booking.css'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 import * as directives from 'vuetify/directives'

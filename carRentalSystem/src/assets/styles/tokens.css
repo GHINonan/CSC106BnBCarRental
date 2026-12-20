@@ -1,0 +1,15 @@
+:root {
+  --color-background: #f7f8fc;
+  --color-surface: #ffffff;
+  --color-text: #202338;
+  --color-muted: #62667b;
+  --color-primary: #6658d3;
+  --color-primary-soft: #f0eeff;
+  --color-border: #e4e6f0;
+  --color-card-start: #292748;
+  --color-card-mid: #413b73;
+  --color-success: #316b52;
+  --color-success-soft: #e8f4ec;
+  --color-warning: #7a5418;
+  --color-warning-soft: #fff4d8;
+}
