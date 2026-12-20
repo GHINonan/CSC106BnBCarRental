@@ -16,6 +16,20 @@ const app = createApp(App)
 const vuetify = createVuetify({
   components,
   directives,
+  theme: {
+    defaultTheme: 'light',
+    themes: {
+      light: {
+        colors: {
+          primary: '#6658d3',
+        },
+        variables: {
+          'font-body': '"Montserrat", sans-serif',
+          'font-heading': '"Montserrat", sans-serif',
+        },
+      },
+    },
+  },
 })
 
 app.use(router)
