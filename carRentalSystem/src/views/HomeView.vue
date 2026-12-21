@@ -13,7 +13,7 @@ async function loadVehicles() {
   try {
     vehicles.value = await listVehicles()
   } catch (err) {
-    error.value = err.message || 'Unable to load vehicles.'
+    error.value = err?.message || 'Unable to load vehicles.'
   } finally {
     loading.value = false
   }
@@ -27,57 +27,42 @@ onMounted(loadVehicles)
     <v-container class="landing-container">
       <header class="topbar">
         <RouterLink class="brand" to="/" aria-label="BnB Car Rental System home">
-          <span class="brand-mark">B</span>
+          <span class="brand-mark" aria-hidden="true">B</span>
           <span>BnB Car Rental System</span>
         </RouterLink>
-        <span class="topbar-note">A better way to get there</span>
+        <nav class="primary-nav" aria-label="Main navigation">
+          <a class="nav-link" href="#fleet-heading">Vehicles</a>
+          <RouterLink class="nav-link" :to="{ name: 'track-booking' }">Track booking</RouterLink>
+          <v-btn class="nav-book" color="primary" variant="flat" :to="{ name: 'book-rental' }">
+            Book a rental
+          </v-btn>
+        </nav>
       </header>
 
-      <main class="hero">
-        <section class="hero-copy">
-          <p class="eyebrow">YOUR NEXT DRIVE STARTS HERE</p>
-          <h1>Find the right car for <span>every journey.</span></h1>
+      <section class="hero" aria-labelledby="hero-heading">
+        <div class="hero-copy">
+          <h1 id="hero-heading">Find the right car for <span>every journey.</span></h1>
           <p class="intro">
-            Easy bookings, flexible options, and a car that fits your plans.
-            Your next trip is closer than you think.
+            Choose your rental dates, find a car that fits your plans, and submit your booking online.
           </p>
-
           <div class="actions">
-            <v-btn
-              class="action-button"
-              color="primary"
-              size="large"
-              :to="{ name: 'book-rental' }"
-              variant="flat"
-            >
-              Book a Rental
+            <v-btn class="action-button" color="primary" size="large" variant="flat"
+              :to="{ name: 'book-rental' }">
+              Book a rental
             </v-btn>
-            <v-btn
-              class="action-button"
-              color="primary"
-              size="large"
-              variant="outlined"
-              :to="{ name: 'track-booking' }"
-            >
-              Check Bookings
+            <v-btn class="action-button" color="primary" size="large" variant="outlined"
+              :to="{ name: 'track-booking' }">
+              Track my booking
             </v-btn>
           </div>
+          <p class="trust-note">Already booked? Keep your booking reference and passcode handy.</p>
+        </div>
 
-          <p class="trust-note">Simple to book. Easy to enjoy.</p>
-        </section>
-
-        <section class="vehicle-card" aria-label="Featured rental car">
+        <div class="vehicle-card">
           <div class="card-glow"></div>
-          <div class="card-topline">
-            <span class="availability"><span></span> READY WHEN YOU ARE</span>
-            <span class="card-index">01 / 01</span>
-          </div>
-
           <div class="vehicle-info">
-            <p>MADE FOR THE EVERYDAY</p>
-            <h2>Your next ride.</h2>
+            <p class="vehicle-card-title">Your next ride.</p>
           </div>
-
           <div class="car-art" aria-hidden="true">
             <div class="car-shadow"></div>
             <div class="car-roof"></div>
@@ -88,38 +73,78 @@ onMounted(loadVehicles)
             <div class="wheel wheel-left"></div>
             <div class="wheel wheel-right"></div>
           </div>
-
-          <div class="card-footer">
-            <span>COMFORTABLE</span>
-            <span>RELIABLE</span>
-            <span>READY TO GO</span>
-          </div>
-        </section>
-      </main>
-
-      <section class="fleet-section" aria-labelledby="fleet-heading">
-        <h2 id="fleet-heading">Our vehicles</h2>
-        <p class="fleet-note">Select rental dates to check actual availability.</p>
-        <v-progress-linear v-if="loading" indeterminate color="primary" />
-        <v-alert v-else-if="error" type="error" variant="tonal">
-          {{ error }}
-          <v-btn variant="text" size="small" @click="loadVehicles">Retry</v-btn>
-        </v-alert>
-        <p v-else-if="!vehicles.length">No active vehicles found.</p>
-        <div v-else class="fleet-grid">
-          <v-card v-for="vehicle in vehicles" :key="vehicle.id" class="fleet-card" flat>
-            <v-card-title>{{ vehicle.name }}</v-card-title>
-            <v-card-subtitle>{{ vehicle.type }}</v-card-subtitle>
-            <v-card-text>
-              <p>{{ vehicle.description }}</p>
-              <strong class="fleet-rate">{{ formatRate(vehicle.dailyRate) }} / day</strong>
-            </v-card-text>
-            <v-card-actions>
-              <v-btn color="primary" :to="{ name: 'book-rental' }">Check availability</v-btn>
-            </v-card-actions>
-          </v-card>
         </div>
       </section>
+
+      <section class="fleet-section" aria-labelledby="fleet-heading">
+        <div class="section-heading">
+          <div>
+            <h2 id="fleet-heading">Our vehicles</h2>
+            <p class="fleet-note">Browse the fleet, then select your dates to check availability.</p>
+          </div>
+          <v-btn color="primary" variant="text" :to="{ name: 'book-rental' }">
+            Check rental dates
+          </v-btn>
+        </div>
+        <div v-if="loading" class="loading-grid" role="status" aria-live="polite">
+          <p class="visually-hidden">Loading vehicles…</p>
+          <div v-for="n in 3" :key="n" class="vehicle-placeholder">
+            <v-skeleton-loader type="heading, paragraph, button" />
+          </div>
+        </div>
+        <v-alert v-else-if="error" type="error" variant="tonal" role="alert">
+          Unable to load vehicles. Please try again.
+          <v-btn class="ml-2" variant="text" size="small" @click="loadVehicles">Retry</v-btn>
+        </v-alert>
+        <div v-else-if="!vehicles.length" class="empty-state">
+          <h3>No active vehicles found</h3>
+          <p>Please check again later.</p>
+          <v-btn color="primary" variant="outlined" @click="loadVehicles">Refresh vehicles</v-btn>
+        </div>
+        <div v-else class="fleet-grid">
+          <article v-for="vehicle in vehicles" :key="vehicle.id" class="fleet-card">
+            <div class="fleet-card-body">
+              <span v-if="vehicle.type" class="vehicle-type">{{ vehicle.type }}</span>
+              <h3>{{ vehicle.name }}</h3>
+              <p v-if="vehicle.description" class="vehicle-description">{{ vehicle.description }}</p>
+              <p v-else class="vehicle-description">Check rental dates for availability.</p>
+            </div>
+            <div class="fleet-card-bottom">
+              <p class="fleet-rate">{{ formatRate(vehicle.dailyRate) }} <span>/ day</span></p>
+              <v-btn color="primary" variant="outlined" block :to="{ name: 'book-rental' }"
+                :aria-label="'Check rental dates for ' + vehicle.name">
+                Check availability
+              </v-btn>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="how-section" aria-labelledby="how-heading">
+        <h2 id="how-heading">How renting works</h2>
+        <ol class="how-grid">
+          <li>
+            <h3>1. Request your rental</h3>
+            <p>Choose your dates and vehicle, submit your details, and save your booking credentials.</p>
+          </li>
+          <li>
+            <h3>2. Verify your license</h3>
+            <p>Use booking tracking to submit your license for administrator review before approval.</p>
+          </li>
+          <li>
+            <h3>3. Confirm your booking</h3>
+            <p>Once approved, submit your GCash downpayment proof within the payment deadline. Wait for manual verification.</p>
+          </li>
+        </ol>
+      </section>
+
+      <footer class="site-footer">
+        <span class="footer-brand">BnB Car Rental System</span>
+        <nav aria-label="Footer navigation">
+          <RouterLink class="nav-link" :to="{ name: 'track-booking' }">Track booking</RouterLink>
+          <RouterLink class="nav-link" :to="{ name: 'admin-login' }">Admin login</RouterLink>
+        </nav>
+      </footer>
     </v-container>
   </v-main>
 </template>
@@ -127,198 +152,152 @@ onMounted(loadVehicles)
 <style scoped>
 .landing-page {
   min-height: 100vh;
-  background:
-    radial-gradient(ellipse at 82% 18%, rgba(108, 92, 231, 0.08), transparent 35%),
-    var(--color-background);
+  background: radial-gradient(ellipse at 82% 12%, rgba(108, 92, 231, 0.09), transparent 36%), var(--color-background);
   color: var(--color-text);
 }
-
 .landing-container {
+  width: 100%;
   max-width: 1180px;
-  padding: 28px 32px 64px;
+  padding: 24px 32px 0;
 }
-
 .topbar {
   display: flex;
+  min-height: 64px;
   align-items: center;
   justify-content: space-between;
-  min-height: 48px;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 16px;
 }
-
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   color: var(--color-text);
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: -0.02em;
   text-decoration: none;
 }
-
 .brand-mark {
   display: grid;
-  width: 34px;
-  height: 34px;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
   place-items: center;
   border-radius: 11px;
   background: var(--color-primary);
   color: white;
-  font-size: 1rem;
+  font-size: 1.1rem;
   letter-spacing: 0;
 }
-
-.topbar-note {
-  color: var(--color-muted);
-  font-size: 0.85rem;
-}
-
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(360px, 0.92fr);
-  align-items: center;
-  gap: clamp(40px, 8vw, 104px);
-  min-height: min(720px, calc(100vh - 100px));
-  padding: 48px 0 72px;
-}
-
-.hero-copy {
-  max-width: 520px;
-}
-
-.eyebrow,
-.vehicle-info p {
-  margin: 0;
-  color: var(--color-primary);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-}
-
-h1 {
-  margin: 20px 0 18px;
-  font-size: clamp(2.8rem, 5.2vw, 4.65rem);
-  font-weight: 750;
-  letter-spacing: -0.065em;
-  line-height: 1.04;
-}
-
-h1 span {
-  color: var(--color-primary);
-}
-
-.intro {
-  max-width: 430px;
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 1.05rem;
-  line-height: 1.8;
-}
-
-.actions {
+.primary-nav,
+.site-footer nav {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 32px;
+  gap: 12px 20px;
 }
-
-.action-button {
-  min-height: 50px;
-  padding-inline: 22px;
+.nav-link {
+  color: var(--color-muted);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.nav-link:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.nav-link:focus-visible,
+.brand:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 5px;
+  border-radius: 2px;
+}
+.nav-book,
+.action-button,
+.fleet-card :deep(.v-btn),
+.section-heading :deep(.v-btn) {
+  border-radius: 10px;
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
 }
-
-.trust-note {
-  margin: 24px 0 0;
-  color: var(--color-muted);
-  font-size: 0.82rem;
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 70px);
+  min-height: 0;
+  padding: clamp(48px, 7vw, 92px) 0 clamp(48px, 6vw, 76px);
 }
-
+.hero-copy {
+  min-width: 0;
+  max-width: 540px;
+}
+h1 {
+  margin: 0 0 22px;
+  font-size: clamp(2.6rem, 5vw, 4.5rem);
+  font-weight: 750;
+  letter-spacing: -0.06em;
+  line-height: 1.07;
+}
+h1 span { color: var(--color-primary); }
+.intro {
+  max-width: 460px;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: clamp(1rem, 1.7vw, 1.1rem);
+  line-height: 1.75;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.action-button { min-height: 48px; padding-inline: 20px; }
+.trust-note {
+  margin: 20px 0 0;
+  color: var(--color-muted);
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
 .vehicle-card {
   position: relative;
   display: flex;
-  min-height: 460px;
+  min-height: 370px;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: center;
   overflow: hidden;
-  padding: 26px;
-  border-radius: 28px;
-  background: linear-gradient(
-    145deg,
-    var(--color-card-start) 0%,
-    var(--color-card-mid) 58%,
-    var(--color-primary) 100%
-  );
-  box-shadow: 0 28px 70px rgba(55, 48, 113, 0.2);
+  isolation: isolate;
+  padding: 32px;
+  border-radius: 26px;
+  background: linear-gradient(145deg, var(--color-card-start), var(--color-card-mid) 58%, var(--color-primary));
+  box-shadow: 0 22px 52px rgba(55, 48, 113, 0.18);
   color: white;
 }
-
 .card-glow {
   position: absolute;
-  top: 50px;
+  z-index: -1;
+  top: 40px;
   right: -70px;
   width: 300px;
   height: 300px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255,255,255,0.12);
   border-radius: 50%;
-  box-shadow:
-    0 0 0 34px rgba(255, 255, 255, 0.035),
-    0 0 0 70px rgba(255, 255, 255, 0.025);
+  box-shadow: 0 0 0 34px rgba(255,255,255,0.035), 0 0 0 70px rgba(255,255,255,0.025);
 }
-
-.card-topline,
-.card-footer {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.availability,
-.card-index,
-.card-footer {
-  color: #fff;
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-}
-
-.availability {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.availability span {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #91e6bd;
-  box-shadow: 0 0 12px rgba(145, 230, 189, 0.75);
-}
-
-.vehicle-info {
-  position: relative;
-  z-index: 1;
-  margin-top: auto;
-  padding-top: 48px;
-}
-
-.vehicle-info p {
-  color: #fff;
-  font-size: 0.63rem;
-}
-
-.vehicle-info h2 {
-  margin: 7px 0 0;
-  font-size: 1.8rem;
+.vehicle-info { position: relative; z-index: 1; }
+.vehicle-card-title {
+  margin: 0 0 12px;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
   font-weight: 650;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.045em;
 }
-
 .car-art {
   position: relative;
   height: 180px;
@@ -403,94 +382,157 @@ h1 span {
   right: 20%;
 }
 
-.card-footer {
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
-  padding-top: 16px;
-  font-size: 0.57rem;
-}
 
-.fleet-section {
-  padding: 20px 0 48px;
-}
-
-.fleet-section h2 {
-  font-size: 1.6rem;
-  margin-bottom: 8px;
-}
-
-.fleet-note {
-  color: var(--color-muted);
+.fleet-section { padding: 0 0 52px; }
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 24px;
 }
-
-.fleet-grid {
+.section-heading h2,
+.how-section > h2 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+.fleet-note {
+  margin-top: 8px;
+  color: var(--color-muted);
+  line-height: 1.6;
+  font-size: 0.95rem;
+}
+.fleet-grid,
+.loading-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
+  align-items: stretch;
 }
-
-.fleet-card {
+.fleet-card,
+.vehicle-placeholder,
+.empty-state {
+  min-width: 0;
   border: 1px solid var(--color-border);
-  border-radius: 18px;
+  border-radius: 16px;
+  background: var(--color-surface);
+  overflow: hidden;
 }
-
-.fleet-rate {
-  display: block;
-  margin-top: 16px;
+.fleet-card {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  box-shadow: 0 4px 16px rgba(41,39,72,0.04);
+  transition: box-shadow 160ms ease, border-color 160ms ease;
+}
+.fleet-card:hover { border-color: var(--color-primary); box-shadow: 0 6px 22px rgba(41,39,72,0.09); }
+.fleet-card-body { flex: 1; min-width: 0; }
+.vehicle-type {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--color-primary-soft);
   color: var(--color-primary);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
-
+.fleet-card h3 {
+  margin: 12px 0 8px;
+  font-size: 1.25rem;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.vehicle-description {
+  color: var(--color-muted);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.fleet-card-bottom {
+  border-top: 1px solid var(--color-border);
+  margin-top: 24px;
+  padding-top: 16px;
+}
+.fleet-rate {
+  margin: 0 0 16px;
+  color: var(--color-text);
+  font-size: 1.35rem;
+  font-weight: 750;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.fleet-rate span { color: var(--color-muted); font-size: 0.85rem; font-weight: 500; }
+.fleet-card :deep(.v-btn) { min-height: 42px; }
+.empty-state { text-align: center; padding: 36px 20px; }
+.empty-state p { color: var(--color-muted); margin: 10px 0 18px; }
+.how-section { padding: 32px 0 48px; border-top: 1px solid var(--color-border); }
+.how-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 36px;
+  padding: 0;
+  margin: 22px 0 0;
+  list-style: none;
+}
+.how-grid h3 { font-size: 1rem; font-weight: 750; line-height: 1.45; }
+.how-grid p { margin: 7px 0 0; color: var(--color-muted); font-size: 0.92rem; line-height: 1.65; }
+.site-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 24px 0 32px;
+  border-top: 1px solid var(--color-border);
+}
+.footer-brand { color: var(--color-text); font-size: 0.86rem; font-weight: 750; }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 960px) {
+  .fleet-grid, .loading-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vehicle-card { min-height: 340px; padding: 24px; }
+}
 @media (max-width: 760px) {
-  .landing-container {
-    padding: 18px 22px 40px;
-  }
-
-  .topbar-note {
-    font-size: 0.75rem;
-  }
-
-  .hero {
-    grid-template-columns: 1fr;
-    gap: 44px;
-    min-height: auto;
-    padding: 74px 0 24px;
-  }
-
-  .vehicle-card {
-    min-height: 400px;
-    border-radius: 22px;
-  }
-
-  .car-art {
-    height: 150px;
-  }
+  .landing-container { padding: 18px 22px 0; }
+  .topbar { align-items: flex-start; }
+  .primary-nav { width: 100%; gap: 10px 16px; }
+  .primary-nav .nav-book { margin-left: auto; }
+  .hero { grid-template-columns: 1fr; gap: 28px; padding: 48px 0; }
+  .hero-copy { max-width: 100%; }
+  .vehicle-card { min-height: 295px; border-radius: 20px; }
+  .car-art { height: 164px; max-width: 440px; width: 100%; align-self: center; }
+  .fleet-section { padding-bottom: 36px; }
+  .how-section { padding: 28px 0 36px; }
+  .how-grid { grid-template-columns: 1fr; gap: 20px; }
 }
-
-@media (max-width: 420px) {
-  .landing-container {
-    padding-inline: 18px;
-  }
-
-  .topbar-note {
-    max-width: 120px;
-    text-align: right;
-  }
-
-  .actions {
-    flex-direction: column;
-  }
-
-  .action-button {
-    width: 100%;
-  }
-
-  .vehicle-card {
-    min-height: 360px;
-    padding: 21px;
-  }
-
-  .card-footer {
-    font-size: 0.5rem;
-  }
+@media (max-width: 520px) {
+  .landing-container { padding-inline: 18px; }
+  .nav-link { font-size: 0.84rem; }
+  .primary-nav { gap: 8px 12px; }
+  .primary-nav .nav-book { display: none; }
+  .hero { padding-top: 36px; }
+  h1 { font-size: clamp(2.35rem, 10vw, 3.3rem); }
+  .actions { flex-direction: column; gap: 10px; }
+  .action-button { width: 100%; }
+  .vehicle-card { min-height: 270px; padding: 20px; }
+  .fleet-grid, .loading-grid { grid-template-columns: 1fr; gap: 14px; }
+  .fleet-card { padding: 20px; }
+  .section-heading { align-items: flex-start; }
+  .site-footer { align-items: flex-start; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fleet-card { transition: none; }
 }
 </style>
